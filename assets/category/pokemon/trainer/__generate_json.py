@@ -10,7 +10,7 @@ BASE_URL = (
     "refs/heads/master/assets/category/pokemon/trainer"
 )
 DEFAULT_OUTPUT_FILE = "level_trainers.json"
-MAX_LEVEL = 100  # Niveaux générés : 1, 5, 10, 15, ..., 100
+MAX_LEVEL = 200  # Niveaux générés : 1, 5, 10, 15, ..., 100
 
 
 def get_levels() -> list[int]:
@@ -40,7 +40,7 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
-<title>Éditeur de Sprites - Niveaux &amp; Autres</title>
+<title>Éditeur de Sprites - Level / Shop / Challenge / None</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{
@@ -69,7 +69,7 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
     flex-wrap: wrap;
   }}
   .file-bar input[type="text"] {{
-    width: 220px;
+    width: 210px;
     padding: 6px 9px;
     font-size: 13px;
   }}
@@ -93,6 +93,14 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
     font-weight: 600;
   }}
   button.primary:hover {{ background: #2ea043; }}
+  button.accent {{
+    background: #1f6feb;
+    color: #fff;
+    border: none;
+    padding: 7px 13px;
+    font-weight: 600;
+  }}
+  button.accent:hover {{ background: #388bfd; }}
   button.secondary {{
     background: #24292f;
     color: #e6edf3;
@@ -104,12 +112,12 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
     background: #3d181c;
     color: #ffa198;
     border: 1px solid #8e242c;
-    padding: 5px 9px;
+    padding: 6px 10px;
     font-size: 12px;
   }}
   .main-layout {{
     display: grid;
-    grid-template-columns: 360px 1fr;
+    grid-template-columns: 380px 1fr;
     flex: 1;
     min-height: 0;
   }}
@@ -122,23 +130,24 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
     gap: 12px;
     overflow-y: auto;
   }}
-  .mode-switch {{
+  .tabs {{
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
     background: #11151a;
     padding: 4px;
     border-radius: 8px;
     border: 1px solid #2d333b;
   }}
-  .mode-btn {{
-    padding: 7px;
+  .tab-btn {{
+    padding: 7px 4px;
     border: none;
     background: transparent;
     color: #9da7b3;
     font-weight: 600;
+    font-size: 12px;
   }}
-  .mode-btn.active {{
+  .tab-btn.active {{
     background: #1f6feb;
     color: #fff;
   }}
@@ -171,7 +180,7 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
     display: block;
     margin-bottom: 4px;
   }}
-  input[type="text"], input[type="number"], select {{
+  input[type="text"], select {{
     width: 100%;
     padding: 7px 10px;
     border-radius: 6px;
@@ -179,6 +188,10 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
     background: #0d1117;
     color: #f0f6fc;
     font-size: 13px;
+  }}
+  input.invalid, select.invalid {{
+    border-color: #f85149;
+    background: #2a1215;
   }}
   .selected-preview {{
     background: #11151a;
@@ -194,35 +207,53 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
     display: block;
     margin: 0 auto 6px;
   }}
-  .other-list {{
+  .item-list {{
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-height: 220px;
+    max-height: 190px;
     overflow-y: auto;
   }}
-  .other-item {{
+  .item-card {{
     background: #11151a;
     border: 1px solid #2d333b;
     border-radius: 6px;
     padding: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
     cursor: pointer;
   }}
-  .other-item.active {{
+  .item-card.active {{
     border-color: #58a6ff;
     background: #17263b;
   }}
-  .other-meta {{
-    font-size: 12px;
-    line-height: 1.3;
+  .item-card.has-error {{
+    border-color: #f85149;
   }}
-  .other-sub {{
+  .item-title {{
+    font-size: 12px;
+    font-weight: 600;
+  }}
+  .item-sub {{
     font-size: 11px;
     color: #8b949e;
+    margin-top: 2px;
+  }}
+  .status-box {{
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #11151a;
+    border: 1px solid #2d333b;
+    min-height: 36px;
+    white-space: pre-line;
+  }}
+  .status-ok {{
+    color: #7ee787;
+    border-color: #238636;
+  }}
+  .status-err {{
+    color: #ffa198;
+    border-color: #f85149;
   }}
   .grid-panel {{
     display: flex;
@@ -280,11 +311,6 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
     color: #d0d7de;
     line-height: 1.25;
   }}
-  .status {{
-    font-size: 12px;
-    color: #7ee787;
-    min-height: 16px;
-  }}
   .hidden {{ display: none !important; }}
 </style>
 </head>
@@ -293,23 +319,26 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
   <div class="file-bar">
     <label for="filePathInput" style="margin:0;">Fichier JSON :</label>
     <input type="text" id="filePathInput" />
-    <button class="secondary" id="loadDiskBtn" type="button">Charger ce fichier</button>
+    <button class="secondary" id="loadDiskBtn" type="button">Charger</button>
     <input type="file" id="uploadFileInput" accept=".json,application/json" style="display:none;" />
-    <button class="secondary" id="pickLocalFileBtn" type="button">Importer un JSON…</button>
+    <button class="secondary" id="pickLocalFileBtn" type="button">Importer…</button>
   </div>
   <div class="actions">
+    <button class="accent" id="validateAllBtn" type="button">Valider tout</button>
     <button class="primary" id="saveBtn" type="button">Enregistrer le JSON</button>
   </div>
 </header>
 
 <div class="main-layout">
   <aside>
-    <div class="mode-switch">
-      <button type="button" class="mode-btn active" id="modeLevelBtn">Niveaux (1, 5, 10…)</button>
-      <button type="button" class="mode-btn" id="modeOtherBtn">Autres (<span id="otherCount">0</span>)</button>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="level">level</button>
+      <button type="button" class="tab-btn" data-tab="shop">shop (<span id="countShop">0</span>)</button>
+      <button type="button" class="tab-btn" data-tab="challenge">challenge (<span id="countChallenge">0</span>)</button>
+      <button type="button" class="tab-btn" data-tab="none">none (<span id="countNone">0</span>)</button>
     </div>
 
-    <div id="levelSection">
+    <div id="levelPanel">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <strong id="currentLevelTitle">Niveau 1</strong>
         <div style="display:flex;gap:4px;">
@@ -320,21 +349,40 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
       <div class="level-list" id="levelButtons"></div>
     </div>
 
-    <div id="otherSection" class="hidden">
+    <div id="customCategoryPanel" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <strong>Entrées Autres (challenge / shop)</strong>
-        <button class="primary" id="addOtherBtn" type="button">+ Ajouter</button>
+        <strong id="customCategoryTitle">Entrées shop</strong>
+        <button class="primary" id="addEntryBtn" type="button">+ Ajouter</button>
       </div>
-      <div class="other-list" id="otherList"></div>
+      <div class="item-list" id="categoryItemList"></div>
     </div>
 
-    <div id="editorCard">
+    <div id="editorForm">
       <div class="selected-preview">
         <img id="previewImg" src="" alt="" />
         <div id="previewFile" style="font-size:12px;color:#8b949e;word-break:break-all;">Aucune image sélectionnée</div>
       </div>
 
-      <div style="margin-top:10px;">
+      <div id="idFieldWrap" class="hidden" style="margin-top:10px;">
+        <label for="entryIdInput">ID</label>
+        <input type="text" id="entryIdInput" placeholder="ex: shop-1" />
+      </div>
+
+      <div id="conditionComboWrap" class="hidden" style="margin-top:8px;">
+        <label for="conditionTypeSelect">Condition de déblocage</label>
+        <select id="conditionTypeSelect">
+          <option value="shop">shop</option>
+          <option value="challenge">challenge</option>
+          <option value="none">none (aucune condition)</option>
+        </select>
+      </div>
+
+      <div id="conditionValueWrap" class="hidden" style="margin-top:8px;">
+        <label for="conditionValueInput" id="conditionValueLabel">Valeur</label>
+        <input type="text" id="conditionValueInput" placeholder="Valeur requise" />
+      </div>
+
+      <div style="margin-top:8px;">
         <label for="nameFrInput">NameFR</label>
         <input type="text" id="nameFrInput" placeholder="Nom FR" />
       </div>
@@ -344,31 +392,12 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
         <input type="text" id="nameEnInput" placeholder="Nom EN" />
       </div>
 
-      <div id="otherFields" class="hidden" style="margin-top:8px;">
-        <label for="unlockTypeSelect">Type de déblocage</label>
-        <select id="unlockTypeSelect">
-          <option value="challenge">challenge</option>
-          <option value="shop">shop</option>
-        </select>
-
-        <div style="margin-top:8px;">
-          <label for="unlockValueInput" id="unlockValueLabel">ID du challenge</label>
-          <input type="text" id="unlockValueInput" placeholder="ex: 6 ou venimous-1" />
-        </div>
-
-        <div style="margin-top:8px;">
-          <label for="customIdInput">ID de l'entrée</label>
-          <input type="text" id="customIdInput" placeholder="ex: challenge-venimous-1" />
-        </div>
-      </div>
-
       <div style="margin-top:10px;display:flex;gap:6px;">
-        <button class="primary" id="validateBtn" type="button" style="flex:1;">Valider</button>
-        <button class="danger hidden" id="deleteOtherBtn" type="button">Supprimer</button>
+        <button class="secondary" id="deleteEntryBtn" type="button" style="display:none;">Supprimer</button>
       </div>
     </div>
 
-    <div class="status" id="statusMsg"></div>
+    <div class="status-box" id="statusBox">Prêt.</div>
   </aside>
 
   <section class="grid-panel">
@@ -384,12 +413,22 @@ def build_html_page(png_files: list[str], levels: list[int], default_file: str) 
 <script>
 const APP_DATA = {data_json};
 
-let mode = "level"; // "level" | "other"
+let activeTab = "level"; // "level" | "shop" | "challenge" | "none"
 let currentLevelIdx = 0;
 let levelEntries = {{}}; // level -> {{ ID, NameFR, NameEn, file }}
-let otherEntries = []; // [ {{ ID, NameFR, NameEn, file, unlockType, unlockValue }} ]
-let selectedOtherIdx = null;
+let customEntries = {{
+  shop: [],
+  challenge: [],
+  none: [],
+}};
+let selectedCustomIdx = {{
+  shop: null,
+  challenge: null,
+  none: null,
+}};
 let selectedFile = null;
+let invalidIds = new Set();
+let invalidCustomKeys = new Set();
 
 function defaultName(filename) {{
   const stem = (filename || "").replace(/\\.png$/i, "").replace(/-/g, " ").trim();
@@ -407,9 +446,26 @@ function filenameFromPath(p) {{
   }}
 }}
 
+function generateIdForCategory(cat) {{
+  const existingIds = new Set();
+  Object.values(levelEntries).forEach(e => e && e.ID && existingIds.add(String(e.ID)));
+  ["shop", "challenge", "none"].forEach(c => {{
+    customEntries[c].forEach(e => e && e.ID && existingIds.add(String(e.ID)));
+  }});
+
+  let n = customEntries[cat].length + 1;
+  while (existingIds.has(`${{cat}}-${{n}}`)) {{
+    n++;
+  }}
+  return `${{cat}}-${{n}}`;
+}}
+
 function parseLoadedJson(rawArray) {{
   levelEntries = {{}};
-  otherEntries = [];
+  customEntries = {{ shop: [], challenge: [], none: [] }};
+  invalidIds.clear();
+  invalidCustomKeys.clear();
+
   if (!Array.isArray(rawArray)) return;
 
   for (const item of rawArray) {{
@@ -432,136 +488,268 @@ function parseLoadedJson(rawArray) {{
           file: fname,
         }};
       }}
-    }} else {{
-      const firstCond = conditions[0] || {{}};
-      const uType = firstCond.Type === "shop" ? "shop" : "challenge";
-      otherEntries.push({{
-        ID: itemId || `${{uType}}-${{otherEntries.length + 1}}`,
+      continue;
+    }}
+
+    if (conditions.length === 0) {{
+      customEntries.none.push({{
+        ID: itemId || generateIdForCategory("none"),
         NameFR: item.NameFR ?? defaultName(fname),
         NameEn: item.NameEn ?? defaultName(fname),
         file: fname,
-        unlockType: uType,
-        unlockValue: firstCond.Value !== undefined ? String(firstCond.Value) : "",
+        value: "",
       }});
+      continue;
+    }}
+
+    const firstCond = conditions[0] || {{}};
+    const cat = firstCond.Type === "shop" ? "shop" : "challenge";
+    customEntries[cat].push({{
+      ID: itemId || generateIdForCategory(cat),
+      NameFR: item.NameFR ?? defaultName(fname),
+      NameEn: item.NameEn ?? defaultName(fname),
+      file: fname,
+      value: firstCond.Value !== undefined && firstCond.Value !== null ? String(firstCond.Value) : "",
+    }});
+  }}
+
+  for (const cat of ["shop", "challenge", "none"]) {{
+    selectedCustomIdx[cat] = customEntries[cat].length > 0 ? 0 : null;
+  }}
+
+  refreshUI();
+}}
+
+function syncFormToModel() {{
+  const nameFr = document.getElementById("nameFrInput").value;
+  const nameEn = document.getElementById("nameEnInput").value;
+
+  if (activeTab === "level") {{
+    const lvl = APP_DATA.levels[currentLevelIdx];
+    if (!selectedFile && !nameFr && !nameEn) return;
+    levelEntries[lvl] = {{
+      ID: `level-${{lvl}}`,
+      NameFR: nameFr,
+      NameEn: nameEn,
+      file: selectedFile || "",
+    }};
+    return;
+  }}
+
+  const idx = selectedCustomIdx[activeTab];
+  if (idx === null || !customEntries[activeTab][idx]) return;
+
+  const currentItem = customEntries[activeTab][idx];
+  const newId = document.getElementById("entryIdInput").value.trim();
+  const newVal = activeTab === "none" ? "" : document.getElementById("conditionValueInput").value.trim();
+  const chosenCat = document.getElementById("conditionTypeSelect").value;
+
+  const updatedItem = {{
+    ID: newId,
+    NameFR: nameFr,
+    NameEn: nameEn,
+    file: selectedFile || "",
+    value: chosenCat === "none" ? "" : newVal,
+  }};
+
+  if (chosenCat !== activeTab) {{
+    customEntries[activeTab].splice(idx, 1);
+    selectedCustomIdx[activeTab] = customEntries[activeTab].length > 0
+      ? Math.min(idx, customEntries[activeTab].length - 1)
+      : null;
+
+    customEntries[chosenCat].push(updatedItem);
+    const movedIdx = customEntries[chosenCat].length - 1;
+    selectedCustomIdx[chosenCat] = movedIdx;
+    switchTab(chosenCat, {{ skipSync: true }});
+    setStatus(`Entrée déplacée vers l'onglet "${{chosenCat}}".`, "ok");
+    return;
+  }}
+
+  customEntries[activeTab][idx] = updatedItem;
+}}
+
+function validateSingleField(fieldEl) {{
+  syncFormToModel();
+  const idVal = document.getElementById("entryIdInput").value.trim();
+  const valInput = document.getElementById("conditionValueInput");
+  const condVal = valInput.value.trim();
+
+  if (fieldEl && fieldEl.id === "entryIdInput") {{
+    fieldEl.classList.toggle("invalid", !idVal);
+  }}
+  if (fieldEl && fieldEl.id === "conditionValueInput" && (activeTab === "shop" || activeTab === "challenge")) {{
+    fieldEl.classList.toggle("invalid", condVal === "");
+  }}
+
+  renderLevelButtons();
+  renderCategoryItemList();
+  updateTabCounts();
+}}
+
+function validateAll() {{
+  syncFormToModel();
+  invalidIds.clear();
+  invalidCustomKeys.clear();
+  document.querySelectorAll(".invalid").forEach(el => el.classList.remove("invalid"));
+
+  const errors = [];
+  const seenIds = new Map(); // id -> first location label
+
+  const registerId = (id, locLabel, customKey = null) => {{
+    const clean = (id || "").trim();
+    if (!clean) {{
+      errors.push(`${{locLabel}} : ID manquant.`);
+      if (customKey) invalidCustomKeys.add(customKey);
+      return;
+    }}
+    if (seenIds.has(clean)) {{
+      errors.push(`ID en doublon "${{clean}}" (${{locLabel}} et ${{seenIds.get(clean)}}).`);
+      invalidIds.add(clean);
+      if (customKey) invalidCustomKeys.add(customKey);
+    }} else {{
+      seenIds.set(clean, locLabel);
+    }}
+  }};
+
+  for (const lvl of APP_DATA.levels) {{
+    const e = levelEntries[lvl];
+    if (e && (e.file || e.NameFR || e.NameEn)) {{
+      registerId(e.ID || `level-${{lvl}}`, `level-${{lvl}}`);
     }}
   }}
 
-  selectedOtherIdx = otherEntries.length > 0 ? 0 : null;
-  refreshAllUI();
-}}
+  for (const cat of ["shop", "challenge", "none"]) {{
+    customEntries[cat].forEach((item, idx) => {{
+      const key = `${{cat}}:${{idx}}`;
+      const loc = `${{cat}} #${{idx + 1}}`;
+      registerId(item.ID, loc, key);
+      if ((cat === "shop" || cat === "challenge") && String(item.value ?? "").trim() === "") {{
+        errors.push(`${{loc}} (${{item.ID || "sans ID"}}) : valeur de condition "${{cat}}" manquante.`);
+        invalidCustomKeys.add(key);
+      }}
+    }});
+  }}
 
-function syncUnlockLabel() {{
-  const t = document.getElementById("unlockTypeSelect").value;
-  const lbl = document.getElementById("unlockValueLabel");
-  const inp = document.getElementById("unlockValueInput");
-  if (t === "shop") {{
-    lbl.textContent = "Prix (shop)";
-    inp.placeholder = "ex: 25";
+  if (activeTab !== "level") {{
+    const idx = selectedCustomIdx[activeTab];
+    if (idx !== null) {{
+      const curKey = `${{activeTab}}:${{idx}}`;
+      const curItem = customEntries[activeTab][idx];
+      if (!curItem.ID.trim() || invalidIds.has(curItem.ID.trim())) {{
+        document.getElementById("entryIdInput").classList.add("invalid");
+      }}
+      if ((activeTab === "shop" || activeTab === "challenge") && String(curItem.value ?? "").trim() === "") {{
+        document.getElementById("conditionValueInput").classList.add("invalid");
+      }}
+      if (invalidCustomKeys.has(curKey) && !curItem.ID.trim()) {{
+        document.getElementById("entryIdInput").classList.add("invalid");
+      }}
+    }}
+  }}
+
+  renderLevelButtons();
+  renderCategoryItemList();
+  updateTabCounts();
+
+  if (errors.length === 0) {{
+    setStatus("Validation réussie : tous les IDs sont uniques et toutes les conditions shop/challenge ont une valeur.", "ok");
+    return true;
   }} else {{
-    lbl.textContent = "ID / valeur du challenge";
-    inp.placeholder = "ex: 6 ou venimous-1";
+    setStatus(errors.join("\\n"), "err");
+    return false;
   }}
 }}
 
-function setMode(newMode) {{
-  mode = newMode;
-  document.getElementById("modeLevelBtn").classList.toggle("active", mode === "level");
-  document.getElementById("modeOtherBtn").classList.toggle("active", mode === "other");
-  document.getElementById("levelSection").classList.toggle("hidden", mode !== "level");
-  document.getElementById("otherSection").classList.toggle("hidden", mode !== "other");
-  document.getElementById("otherFields").classList.toggle("hidden", mode !== "other");
-  document.getElementById("deleteOtherBtn").classList.toggle("hidden", mode !== "other" || selectedOtherIdx === null);
-  loadEditorFromSelection();
+function switchTab(tabName, opts = {{}}) {{
+  if (!opts.skipSync) {{
+    syncFormToModel();
+  }}
+  activeTab = tabName;
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {{
+    btn.classList.toggle("active", btn.dataset.tab === activeTab);
+  }});
+
+  const isLevel = activeTab === "level";
+  document.getElementById("levelPanel").classList.toggle("hidden", !isLevel);
+  document.getElementById("customCategoryPanel").classList.toggle("hidden", isLevel);
+  document.getElementById("idFieldWrap").classList.toggle("hidden", isLevel);
+  document.getElementById("conditionComboWrap").classList.toggle("hidden", isLevel);
+  document.getElementById("deleteEntryBtn").style.display = isLevel ? "none" : "inline-block";
+
+  if (!isLevel) {{
+    document.getElementById("customCategoryTitle").textContent = `Entrées ${{activeTab}}`;
+  }}
+
+  loadFormFromSelection();
 }}
 
-function loadEditorFromSelection() {{
-  if (mode === "level") {{
+function loadFormFromSelection() {{
+  document.getElementById("entryIdInput").classList.remove("invalid");
+  document.getElementById("conditionValueInput").classList.remove("invalid");
+
+  if (activeTab === "level") {{
     const lvl = APP_DATA.levels[currentLevelIdx];
     document.getElementById("currentLevelTitle").textContent = `Niveau ${{lvl}}`;
     const entry = levelEntries[lvl];
     selectedFile = entry?.file || null;
     document.getElementById("nameFrInput").value = entry?.NameFR || "";
     document.getElementById("nameEnInput").value = entry?.NameEn || "";
+    document.getElementById("conditionValueWrap").classList.add("hidden");
   }} else {{
-    const hasItem = selectedOtherIdx !== null && otherEntries[selectedOtherIdx];
-    document.getElementById("deleteOtherBtn").classList.toggle("hidden", !hasItem);
-    if (!hasItem) {{
-      selectedFile = null;
-      document.getElementById("nameFrInput").value = "";
-      document.getElementById("nameEnInput").value = "";
-      document.getElementById("unlockTypeSelect").value = "challenge";
-      document.getElementById("unlockValueInput").value = "";
-      document.getElementById("customIdInput").value = "";
-      syncUnlockLabel();
-    }} else {{
-      const item = otherEntries[selectedOtherIdx];
-      selectedFile = item.file || null;
-      document.getElementById("nameFrInput").value = item.NameFR || "";
-      document.getElementById("nameEnInput").value = item.NameEn || "";
-      document.getElementById("unlockTypeSelect").value = item.unlockType || "challenge";
-      document.getElementById("unlockValueInput").value = item.unlockValue ?? "";
-      document.getElementById("customIdInput").value = item.ID || "";
-      syncUnlockLabel();
-    }}
+    const idx = selectedCustomIdx[activeTab];
+    const item = idx !== null ? customEntries[activeTab][idx] : null;
+    const hasItem = Boolean(item);
+
+    document.getElementById("deleteEntryBtn").style.display = hasItem ? "inline-block" : "none";
+    document.getElementById("conditionValueWrap").classList.toggle("hidden", activeTab === "none" || !hasItem);
+    document.getElementById("conditionValueLabel").textContent =
+      activeTab === "shop" ? "Prix (shop)" : "ID / valeur du challenge";
+    document.getElementById("conditionValueInput").placeholder =
+      activeTab === "shop" ? "ex: 25" : "ex: 6 ou venimous-1";
+
+    selectedFile = item?.file || null;
+    document.getElementById("entryIdInput").value = item?.ID || "";
+    document.getElementById("conditionTypeSelect").value = activeTab;
+    document.getElementById("conditionValueInput").value = item?.value ?? "";
+    document.getElementById("nameFrInput").value = item?.NameFR || "";
+    document.getElementById("nameEnInput").value = item?.NameEn || "";
   }}
+
   updatePreview();
   renderGrid();
   renderLevelButtons();
-  renderOtherList();
+  renderCategoryItemList();
+  updateTabCounts();
 }}
 
-function applyEditorChanges() {{
-  const nameFr = document.getElementById("nameFrInput").value;
-  const nameEn = document.getElementById("nameEnInput").value;
-
-  if (mode === "level") {{
-    const lvl = APP_DATA.levels[currentLevelIdx];
-    if (!selectedFile && !nameFr && !nameEn) return;
-    levelEntries[lvl] = {{
-      ID: `level-${{lvl}}`,
-      NameFR: nameFr || defaultName(selectedFile || ""),
-      NameEn: nameEn || defaultName(selectedFile || ""),
-      file: selectedFile || "",
-    }};
-    renderLevelButtons();
-    setStatus(`Niveau ${{lvl}} enregistré en mémoire.`);
-  }} else {{
-    if (selectedOtherIdx === null || !otherEntries[selectedOtherIdx]) return;
-    const uType = document.getElementById("unlockTypeSelect").value;
-    const uVal = document.getElementById("unlockValueInput").value.trim();
-    const customId = document.getElementById("customIdInput").value.trim();
-    otherEntries[selectedOtherIdx] = {{
-      ID: customId || `${{uType}}-${{selectedOtherIdx + 1}}`,
-      NameFR: nameFr || defaultName(selectedFile || ""),
-      NameEn: nameEn || defaultName(selectedFile || ""),
-      file: selectedFile || "",
-      unlockType: uType,
-      unlockValue: uVal,
-    }};
-    renderOtherList();
-    setStatus("Entrée 'Autre' mise à jour en mémoire.");
-  }}
-}}
-
-function addOtherEntry() {{
+function addCustomEntry() {{
+  if (activeTab === "level") return;
+  syncFormToModel();
+  const cat = activeTab;
   const newItem = {{
-    ID: `challenge-${{otherEntries.length + 1}}`,
+    ID: generateIdForCategory(cat),
     NameFR: "",
     NameEn: "",
     file: "",
-    unlockType: "challenge",
-    unlockValue: "",
+    value: "",
   }};
-  otherEntries.push(newItem);
-  selectedOtherIdx = otherEntries.length - 1;
-  setMode("other");
+  customEntries[cat].push(newItem);
+  selectedCustomIdx[cat] = customEntries[cat].length - 1;
+  loadFormFromSelection();
+  document.getElementById("entryIdInput").focus();
 }}
 
-function deleteOtherEntry() {{
-  if (selectedOtherIdx === null || !otherEntries[selectedOtherIdx]) return;
-  otherEntries.splice(selectedOtherIdx, 1);
-  selectedOtherIdx = otherEntries.length > 0 ? Math.min(selectedOtherIdx, otherEntries.length - 1) : null;
-  loadEditorFromSelection();
+function deleteCustomEntry() {{
+  if (activeTab === "level") return;
+  const idx = selectedCustomIdx[activeTab];
+  if (idx === null || !customEntries[activeTab][idx]) return;
+  customEntries[activeTab].splice(idx, 1);
+  selectedCustomIdx[activeTab] = customEntries[activeTab].length > 0
+    ? Math.min(idx, customEntries[activeTab].length - 1)
+    : null;
+  loadFormFromSelection();
 }}
 
 function selectFile(filename) {{
@@ -569,17 +757,11 @@ function selectFile(filename) {{
   const def = defaultName(filename);
   document.getElementById("nameFrInput").value = def;
   document.getElementById("nameEnInput").value = def;
-  if (mode === "other" && selectedOtherIdx !== null && otherEntries[selectedOtherIdx]) {{
-    const uType = document.getElementById("unlockTypeSelect").value;
-    const idInp = document.getElementById("customIdInput");
-    if (!idInp.value.trim()) {{
-      const slug = filename.replace(/\\.png$/i, "").toLowerCase();
-      idInp.value = `${{uType}}-${{slug}}-${{selectedOtherIdx + 1}}`;
-    }}
-  }}
   updatePreview();
-  applyEditorChanges();
+  syncFormToModel();
   renderGrid();
+  renderLevelButtons();
+  renderCategoryItemList();
 }}
 
 function updatePreview() {{
@@ -596,6 +778,12 @@ function updatePreview() {{
   }}
 }}
 
+function updateTabCounts() {{
+  document.getElementById("countShop").textContent = String(customEntries.shop.length);
+  document.getElementById("countChallenge").textContent = String(customEntries.challenge.length);
+  document.getElementById("countNone").textContent = String(customEntries.none.length);
+}}
+
 function renderLevelButtons() {{
   const container = document.getElementById("levelButtons");
   container.innerHTML = "";
@@ -603,36 +791,45 @@ function renderLevelButtons() {{
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "lvl-btn";
-    if (levelEntries[lvl] && levelEntries[lvl].file) btn.classList.add("done");
-    if (idx === currentLevelIdx) btn.classList.add("active");
+    const entry = levelEntries[lvl];
+    if (entry && entry.file) btn.classList.add("done");
+    if (activeTab === "level" && idx === currentLevelIdx) btn.classList.add("active");
     btn.textContent = `Nv.${{lvl}}`;
     btn.addEventListener("click", () => {{
-      applyEditorChanges();
+      syncFormToModel();
       currentLevelIdx = idx;
-      loadEditorFromSelection();
+      if (activeTab !== "level") {{
+        switchTab("level", {{ skipSync: true }});
+      }} else {{
+        loadFormFromSelection();
+      }}
     }});
     container.appendChild(btn);
   }});
 }}
 
-function renderOtherList() {{
-  document.getElementById("otherCount").textContent = String(otherEntries.length);
-  const list = document.getElementById("otherList");
+function renderCategoryItemList() {{
+  if (activeTab === "level") return;
+  const list = document.getElementById("categoryItemList");
   list.innerHTML = "";
-  otherEntries.forEach((item, idx) => {{
+  const items = customEntries[activeTab];
+  const selIdx = selectedCustomIdx[activeTab];
+
+  items.forEach((item, idx) => {{
     const div = document.createElement("div");
-    div.className = "other-item" + (idx === selectedOtherIdx ? " active" : "");
-    const labelVal = item.unlockType === "shop" ? `Prix: ${{item.unlockValue || "?"}}` : `Challenge: ${{item.unlockValue || "?"}}`;
+    const isErr = invalidCustomKeys.has(`${{activeTab}}:${{idx}}`) || (item.ID && invalidIds.has(item.ID));
+    div.className = "item-card" + (idx === selIdx ? " active" : "") + (isErr ? " has-error" : "");
+    const extra = activeTab === "none"
+      ? "Aucune condition"
+      : `${{activeTab}}: ${{item.value || "(vide)"}}`;
     div.innerHTML = `
-      <div class="other-meta">
-        <div><strong>${{escapeHtml(item.NameFR || item.ID || "(Sans nom)")}}</strong></div>
-        <div class="other-sub">${{escapeHtml(item.ID)}} · ${{escapeHtml(labelVal)}}</div>
-      </div>
+      <div class="item-title">${{escapeHtml(item.ID || "(Sans ID)")}} — ${{escapeHtml(item.NameFR || "(Sans nom)")}}</div>
+      <div class="item-sub">${{escapeHtml(extra)}} · ${{escapeHtml(item.file || "pas d'image")}}</div>
     `;
     div.addEventListener("click", () => {{
-      applyEditorChanges();
-      selectedOtherIdx = idx;
-      loadEditorFromSelection();
+      syncFormToModel();
+      selectedCustomIdx[activeTab] = idx;
+      loadFormFromSelection();
     }});
     list.appendChild(div);
   }});
@@ -676,14 +873,14 @@ function escapeHtml(str) {{
 }}
 
 function buildOutputJson() {{
-  applyEditorChanges();
+  syncFormToModel();
   const out = [];
 
   for (const lvl of APP_DATA.levels) {{
     const e = levelEntries[lvl];
     if (!e || !e.file) continue;
     out.push({{
-      ID: `level-${{lvl}}`,
+      ID: e.ID || `level-${{lvl}}`,
       NameFR: e.NameFR,
       NameEn: e.NameEn,
       path: `${{APP_DATA.baseUrl}}/${{e.file}}`,
@@ -696,22 +893,26 @@ function buildOutputJson() {{
     }});
   }}
 
-  for (const item of otherEntries) {{
-    if (!item.file && !item.NameFR && !item.NameEn && !item.unlockValue) continue;
-    const rawVal = item.unlockValue;
-    const numericVal = rawVal !== "" && !Number.isNaN(Number(rawVal)) ? Number(rawVal) : rawVal;
-    out.push({{
-      ID: item.ID,
-      NameFR: item.NameFR,
-      NameEn: item.NameEn,
-      path: item.file ? `${{APP_DATA.baseUrl}}/${{item.file}}` : "",
-      UnlockConditions: [
-        {{
-          Type: item.unlockType || "challenge",
-          Value: numericVal
-        }}
-      ]
-    }});
+  for (const cat of ["shop", "challenge", "none"]) {{
+    for (const item of customEntries[cat]) {{
+      if (!item.file && !item.NameFR && !item.NameEn && !item.value && !item.ID) continue;
+      let conditions = [];
+      if (cat === "none") {{
+        conditions = [];
+      }} else {{
+        const raw = String(item.value ?? "").trim();
+        const val = raw !== "" && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
+        conditions = [{{ Type: cat, Value: val }}];
+      }}
+
+      out.push({{
+        ID: item.ID,
+        NameFR: item.NameFR,
+        NameEn: item.NameEn,
+        path: item.file ? `${{APP_DATA.baseUrl}}/${{item.file}}` : "",
+        UnlockConditions: conditions
+      }});
+    }}
   }}
 
   return out;
@@ -722,15 +923,16 @@ async function loadFromDisk() {{
   if (!filePath) return;
   const res = await fetch("/load?path=" + encodeURIComponent(filePath));
   if (!res.ok) {{
-    setStatus("Impossible de charger ce fichier JSON.");
+    setStatus("Fichier non trouvé ou non chargé (nouveau fichier possible).", "err");
     return;
   }}
   const payload = await res.json();
   parseLoadedJson(payload.data);
-  setStatus(`Chargé depuis ${{payload.resolvedPath}}`);
+  setStatus(`Chargé depuis ${{payload.resolvedPath}}`, "ok");
 }}
 
 async function saveJson() {{
+  if (!validateAll()) return;
   const filePath = document.getElementById("filePathInput").value.trim() || APP_DATA.defaultOutputFile;
   const data = buildOutputJson();
   const res = await fetch("/save", {{
@@ -740,50 +942,54 @@ async function saveJson() {{
   }});
   if (res.ok) {{
     const info = await res.json();
-    setStatus(`Enregistré (${{info.count}} entrées) dans ${{info.resolvedPath}}`);
+    setStatus(`Enregistré (${{info.count}} entrées) dans ${{info.resolvedPath}}`, "ok");
   }} else {{
-    setStatus("Erreur lors de l'enregistrement.");
+    setStatus("Erreur lors de l'enregistrement.", "err");
   }}
 }}
 
-function setStatus(msg) {{
-  document.getElementById("statusMsg").textContent = msg;
+function setStatus(msg, type = "") {{
+  const box = document.getElementById("statusBox");
+  box.textContent = msg;
+  box.className = "status-box" + (type === "ok" ? " status-ok" : type === "err" ? " status-err" : "");
 }}
 
-function refreshAllUI() {{
-  loadEditorFromSelection();
+function refreshUI() {{
+  loadFormFromSelection();
 }}
 
-document.getElementById("filePathInput").value = APP_DATA.defaultOutputFile;
-document.getElementById("modeLevelBtn").addEventListener("click", () => setMode("level"));
-document.getElementById("modeOtherBtn").addEventListener("click", () => setMode("other"));
-document.getElementById("addOtherBtn").addEventListener("click", addOtherEntry);
-document.getElementById("deleteOtherBtn").addEventListener("click", deleteOtherEntry);
-document.getElementById("unlockTypeSelect").addEventListener("change", () => {{
-  syncUnlockLabel();
-  applyEditorChanges();
+document.querySelectorAll(".tab-btn").forEach(btn => {{
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 }});
-document.getElementById("validateBtn").addEventListener("click", () => {{
-  applyEditorChanges();
-  if (mode === "level" && currentLevelIdx < APP_DATA.levels.length - 1) {{
-    currentLevelIdx++;
-    loadEditorFromSelection();
-  }}
+
+document.getElementById("addEntryBtn").addEventListener("click", addCustomEntry);
+document.getElementById("deleteEntryBtn").addEventListener("click", deleteCustomEntry);
+
+document.getElementById("conditionTypeSelect").addEventListener("change", () => {{
+  syncFormToModel();
 }});
+
+for (const id of ["entryIdInput", "conditionValueInput", "nameFrInput", "nameEnInput"]) {{
+  const el = document.getElementById(id);
+  el.addEventListener("blur", () => validateSingleField(el));
+}}
+
 document.getElementById("prevLevelBtn").addEventListener("click", () => {{
-  applyEditorChanges();
+  syncFormToModel();
   if (currentLevelIdx > 0) {{
     currentLevelIdx--;
-    loadEditorFromSelection();
+    loadFormFromSelection();
   }}
 }});
+
 document.getElementById("nextLevelBtn").addEventListener("click", () => {{
-  applyEditorChanges();
+  syncFormToModel();
   if (currentLevelIdx < APP_DATA.levels.length - 1) {{
     currentLevelIdx++;
-    loadEditorFromSelection();
+    loadFormFromSelection();
   }}
 }});
+
 document.getElementById("searchInput").addEventListener("input", renderGrid);
 document.getElementById("clearSearchBtn").addEventListener("click", () => {{
   const input = document.getElementById("searchInput");
@@ -791,6 +997,8 @@ document.getElementById("clearSearchBtn").addEventListener("click", () => {{
   input.focus();
   renderGrid();
 }});
+
+document.getElementById("filePathInput").value = APP_DATA.defaultOutputFile;
 document.getElementById("loadDiskBtn").addEventListener("click", loadFromDisk);
 document.getElementById("pickLocalFileBtn").addEventListener("click", () => {{
   document.getElementById("uploadFileInput").click();
@@ -802,15 +1010,17 @@ document.getElementById("uploadFileInput").addEventListener("change", async (e) 
   try {{
     const parsed = JSON.parse(text);
     parseLoadedJson(parsed);
-    setStatus(`JSON importé : ${{file.name}}`);
+    setStatus(`JSON importé : ${{file.name}}`, "ok");
   }} catch {{
-    setStatus("Fichier JSON invalide.");
+    setStatus("Fichier JSON invalide.", "err");
   }}
   e.target.value = "";
 }});
+
+document.getElementById("validateAllBtn").addEventListener("click", validateAll);
 document.getElementById("saveBtn").addEventListener("click", saveJson);
 
-refreshAllUI();
+refreshUI();
 loadFromDisk();
 </script>
 </body>
